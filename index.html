@@ -2861,6 +2861,7 @@ AW.Game = {};
 
   G.beginPlay = function () {
     G.st.sawIntro = true;
+    G.st.beats.arrival = 1;   /* the arrival is told in the intro, not as a day-2 popup */
     G.screen = 'play';
     AW.UI.showPlay();
     G.saveNow();

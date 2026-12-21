@@ -622,6 +622,23 @@ AW.Art = { cache: {}, ready: false };
     return c;
   }
 
+  function campfireOff() {
+    var w = 24, h = 22, c = newCanvas(w, h), g = AW.ctx(c);
+    g.fillStyle = P.d;
+    for (var i = 0; i < 6; i++) {
+      var a = (i / 6) * Math.PI * 2;
+      g.fillRect((12 + Math.cos(a) * 8) | 0, (16 + Math.sin(a) * 3.5) | 0, 3, 2);
+    }
+    g.strokeStyle = P.w2; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(6, 18); g.lineTo(18, 13); g.stroke();
+    g.beginPath(); g.moveTo(7, 13); g.lineTo(17, 18); g.stroke();
+    g.fillStyle = '#12100d';
+    g.fillRect(10, 13, 4, 3);
+    g.fillStyle = P.d2;
+    g.fillRect(11, 12, 2, 1);
+    return c;
+  }
+
   function tent() {
     var w = 40, h = 30, c = newCanvas(w, h), g = AW.ctx(c);
     g.fillStyle = P.c2;
@@ -927,6 +944,7 @@ AW.Art = { cache: {}, ready: false };
     A.grass = [grass(101), grass(103), grass(107)];
     A.mushroom = mushroom(109);
     A.reeds = reeds(113);
+    A.fireOff = campfireOff();
     A.fire = [];
     for (var f = 0; f < 4; f++) A.fire.push(campfire(f));
     A.tent = tent();
@@ -3354,7 +3372,7 @@ AW.Game = {};
       case 'tree': return A.trees[p.v % A.trees.length];
       case 'deadtree': return A.deadTrees[p.v % A.deadTrees.length];
       case 'tent': return A.tent;
-      case 'campfire': return A.fire[Math.floor(t * 8) % 4];
+      case 'campfire': return G.st && G.st.campfireLit ? A.fire[Math.floor(t * 8) % 4] : A.fireOff;
       case 'shrine': return A.shrine;
       case 'cave': return A.cave;
       case 'ruinwall': return A.ruinWall[p.v % A.ruinWall.length];

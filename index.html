@@ -2032,7 +2032,7 @@ AW.UI = {};
 (function () {
   var U = AW.UI, D = AW.Data, P = AW.PAL;
   var root, hud, overlay, toastEl, promptEl, joyEl, joyKnob;
-  var joyActive = false, joyId = null, joyBase = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
+  var joyActive = false, joyId = null, joyBase = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 }, joyLast = 0;
   var toastT = null;
 
   function el(tag, cls, html) {
@@ -2070,7 +2070,7 @@ AW.UI = {};
       if (AW.Game.modal || AW.Game.screen !== 'play') return;
       if (e.target.closest && e.target.closest('.noblock')) return;
       if (e.clientX > window.innerWidth * 0.5) return;
-      joyActive = true; joyId = e.pointerId;
+      joyActive = true; joyId = e.pointerId; joyLast = AW.now();
       joyBase.x = e.clientX; joyBase.y = e.clientY;
       joyEl.style.display = 'block';
       joyEl.style.left = (joyBase.x - 55) + 'px';
@@ -2079,6 +2079,7 @@ AW.UI = {};
     }
     function move(e) {
       if (!joyActive || e.pointerId !== joyId) return;
+      joyLast = AW.now();
       var dx = e.clientX - joyBase.x, dy = e.clientY - joyBase.y;
       var max = 44;
       var d = Math.sqrt(dx * dx + dy * dy);
@@ -2100,11 +2101,19 @@ AW.UI = {};
     window.addEventListener('pointercancel', end);
   };
 
+  function joyLive() {
+    if (!joyActive) return false;
+    if (AW.now() - joyLast > 350) { joyActive = false; joyVec.x = 0; joyVec.y = 0; joyEl.style.display = 'none'; joyKnob.style.transform = 'translate(0,0)'; return false; }
+    return true;
+  }
+
   U.joyX = function () {
+    if (!joyLive()) return 0;
     var s = AW.Game.st ? AW.Game.st.settings.sensitivity : 1;
     return Math.abs(joyVec.x) < 0.12 ? 0 : AW.clamp(joyVec.x * s, -1, 1);
   };
   U.joyY = function () {
+    if (!joyLive()) return 0;
     var s = AW.Game.st ? AW.Game.st.settings.sensitivity : 1;
     return Math.abs(joyVec.y) < 0.12 ? 0 : AW.clamp(joyVec.y * s, -1, 1);
   };
@@ -2808,7 +2817,9 @@ AW.Game = {};
     canvas.style.height = h + 'px';
     ctx.imageSmoothingEnabled = false;
     G.viewW = w; G.viewH = h;
-    var scale = Math.min(w / CFG.VW, h / CFG.VH);
+    /* landscape: fit whole view; portrait: fill the screen (cover) instead of a tiny strip */
+    var sw = w / CFG.VW, sh = h / CFG.VH;
+    var scale = (h > w) ? Math.max(sw, sh) : Math.min(sw, sh);
     G.scale = scale;
     G.offX = (w - CFG.VW * scale) / 2;
     G.offY = (h - CFG.VH * scale) / 2;

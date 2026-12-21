@@ -2897,8 +2897,9 @@ AW.Game = {};
   G.interact = function () {
     if (G.screen !== 'play' || G.modal) return;
     var st = G.st;
-    if (G.nearProp) { G.useProp(G.nearProp); return; }
+    if (G.interactTarget === 'prop' && G.nearProp) { G.useProp(G.nearProp); return; }
     if (G.nearNode) { G.gather(G.nearNode); return; }
+    if (G.nearProp) { G.useProp(G.nearProp); return; }
     if (st.nearWater) {
       if (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) G.drinkFromPond();
       else if (AW.Inv.hasTool(st, 'spear')) G.fish();
@@ -3180,11 +3181,15 @@ AW.Game = {};
         AW.World.isWater(G.world, st.player.x - 10, st.player.y);
       G.nearNode = AW.World.nodeAt(G.world, st.player.x, st.player.y, D.TUNE.interactRange);
       G.nearProp = AW.World.propAt(G.world, st.player.x, st.player.y, 34);
+      /* whichever is closer wins: a resource under your feet must not be blocked by a nearby prop */
+      var dProp = G.nearProp ? AW.dist(G.nearProp.x, G.nearProp.y, st.player.x, st.player.y) : 1e9;
+      var dNode = G.nearNode ? AW.dist(G.nearNode.x, G.nearNode.y + 4, st.player.x, st.player.y) : 1e9;
+      G.interactTarget = (G.nearNode && dNode <= dProp) ? 'node' : (G.nearProp ? 'prop' : 'none');
       G.prompt = '';
-      if (G.nearProp) {
+      if (G.interactTarget === 'prop') {
         var nm = { campfire: G.st.campfireLit ? 'النار' : 'إشعال النار', shrine: 'المزار', cave: 'الكهف', bones: 'العظام', face: 'الشجرة ذات الوجه' };
         G.prompt = nm[G.nearProp.interact] || 'تفاعل';
-      } else if (G.nearNode) {
+      } else if (G.interactTarget === 'node') {
         var yn = { bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر', reeds: 'قصب', deadwood: 'خشب' };
         G.prompt = 'جمع ' + (yn[G.nearNode.kind] || 'شيء');
       } else if (st.nearWater) {

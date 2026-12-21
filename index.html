@@ -3194,9 +3194,14 @@ AW.Game = {};
       }
 
       /* context: water, nodes, props */
-      st.nearWater = AW.World.isWater(G.world, st.player.x, st.player.y + 10) ||
-        AW.World.isWater(G.world, st.player.x + 10, st.player.y) ||
-        AW.World.isWater(G.world, st.player.x - 10, st.player.y);
+      st.nearWater = false;
+      for (var wa = 0; wa < 8 && !st.nearWater; wa++) {
+        var ang = wa * Math.PI / 4;
+        if (AW.World.isWater(G.world, st.player.x + Math.cos(ang) * 18, st.player.y + Math.sin(ang) * 18) ||
+            AW.World.isWater(G.world, st.player.x + Math.cos(ang) * 26, st.player.y + Math.sin(ang) * 26)) {
+          st.nearWater = true;
+        }
+      }
       G.nearNode = AW.World.nodeAt(G.world, st.player.x, st.player.y, D.TUNE.interactRange);
       G.nearProp = AW.World.propAt(G.world, st.player.x, st.player.y, 34);
       /* whichever is closer wins: a resource under your feet must not be blocked by a nearby prop */

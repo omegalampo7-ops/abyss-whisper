@@ -848,15 +848,71 @@ AW.Art = { cache: {}, ready: false };
     b: '#27455c', e: '#2ef2a0', E: '#8bffd4', bb: '#b8ab8e'
   };
 
+
+  /* seamless forest-floor texture: no 16px grid anywhere */
+  function groundTexture() {
+    var S = 256, c = newCanvas(S, S), g = AW.ctx(c);
+    AW.rect(g, 0, 0, S, S, '#1e2720');
+    var rng = AW.rng(5150);
+    function wrap(x, y, w, h, col, a) {
+      g.globalAlpha = a; g.fillStyle = col;
+      for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) {
+        g.fillRect(Math.round(x + ox * S), Math.round(y + oy * S), w, h);
+      }
+      g.globalAlpha = 1;
+    }
+    for (var i = 0; i < 70; i++) {
+      var cx = rng() * S, cy = rng() * S, r = 18 + rng() * 40;
+      var col = rng() < 0.5 ? '36,48,38' : '23,30,25';
+      for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) {
+        var gr = g.createRadialGradient(cx + ox * S, cy + oy * S, 2, cx + ox * S, cy + oy * S, r);
+        gr.addColorStop(0, 'rgba(' + col + ',0.40)');
+        gr.addColorStop(1, 'rgba(' + col + ',0)');
+        g.fillStyle = gr;
+        g.beginPath(); g.arc(cx + ox * S, cy + oy * S, r, 0, 7); g.fill();
+      }
+    }
+    for (var j = 0; j < 1700; j++) {
+      var x = rng() * S, y = rng() * S, r2 = rng();
+      var col2 = r2 < 0.45 ? '#2b3a2d' : (r2 < 0.78 ? '#18211b' : (r2 < 0.93 ? '#33452f' : '#3d4a35'));
+      wrap(x, y, 1, 1, col2, 0.5 + rng() * 0.45);
+    }
+    for (var k = 0; k < 240; k++) {
+      var x2 = rng() * S, y2 = rng() * S;
+      wrap(x2, y2, 2, 1, '#33452f', 0.32);
+      wrap(x2, y2 + 1, 1, 1, '#18211b', 0.4);
+    }
+    return c;
+  }
+
+  function pathTile() {
+    var c = newCanvas(16, 16), g = AW.ctx(c), rng = AW.rng(717);
+    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+      var edge = (x === 0 || y === 0 || x === 15 || y === 15);
+      if (edge && rng() < 0.62) continue;
+      g.fillStyle = rng() < 0.7 ? '#2b3128' : '#353c2f';
+      g.globalAlpha = 0.45 + rng() * 0.3;
+      g.fillRect(x, y, 1, 1);
+    }
+    g.globalAlpha = 1;
+    for (var i = 0; i < 16; i++) {
+      g.fillStyle = rng() < 0.5 ? '#3e473b' : '#1b211a';
+      g.fillRect(rng() * 15 | 0, rng() * 15 | 0, 1, 1);
+    }
+    return c;
+  }
+
   /* ---------------- build the cache ---------------- */
   AW.Art.init = function () {
     var A = AW.Art.cache;
     A.ground = [
-      tileGround('#1a231c', '#232e25', '#2d3b2f', 1),
-      tileGround('#18222c', '#222e3a', '#2c3b4a', 2),
-      tileGround('#1d1e15', '#282a1f', '#333528', 3),
-      tileGround('#1e1814', '#2a231c', '#372e24', 4)
+      tileGround('#26332a', '#31402f', '#3c4c39', 1),
+      tileGround('#233040', '#2d3d4d', '#3a4c5e', 2),
+      tileGround('#2a2b1f', '#363829', '#434634', 3),
+      tileGround('#2b241d', '#383026', '#463c2f', 4)
     ];
+    A.groundTex = groundTexture();
+    A.path = pathTile();
     A.water = [];
     for (var p = 0; p < 4; p++) A.water.push(tileWater(p, false));
     A.waterDeep = [];
@@ -1631,10 +1687,10 @@ AW.Days = {};
   /* how dark the world is, 0 (day) .. 1 (deep night) */
   D.darkness = function (st) {
     var h = D.hour(st);
-    if (h >= 7 && h < 17) return 0.05;
-    if (h >= 17 && h < 20) return 0.05 + ((h - 17) / 3) * 0.45;
-    if (h >= 20 || h < 4) return 0.50;
-    if (h >= 4 && h < 6) return 0.50 - ((h - 4) / 2) * 0.38;
+    if (h >= 7 && h < 17) return 0.0;
+    if (h >= 17 && h < 20) return ((h - 17) / 3) * 0.38;
+    if (h >= 20 || h < 4) return 0.42;
+    if (h >= 4 && h < 6) return 0.42 - ((h - 4) / 2) * 0.34;
     return 0.12;
   };
 
@@ -3223,42 +3279,53 @@ AW.Game = {};
   };
 
   function drawGround(g, cam) {
-    var world = G.world, T = CFG.TILE;
+    var world = G.world, T = CFG.TILE, A = AW.Art.cache;
+    /* seamless floor texture: kills the tile grid */
+    var S = 256;
+    var gx = -(((cam.x % S) + S) % S), gy = -(((cam.y % S) + S) % S);
+    for (var ti = 0; ti <= Math.ceil(CFG.VW / S); ti++) {
+      for (var tj = 0; tj <= Math.ceil(CFG.VH / S); tj++) {
+        g.drawImage(A.groundTex, gx + ti * S, gy + tj * S);
+      }
+    }
     var x0 = Math.floor(cam.x / T), y0 = Math.floor(cam.y / T);
     var x1 = x0 + Math.ceil(CFG.VW / T) + 1, y1 = y0 + Math.ceil(CFG.VH / T) + 1;
-    var A = AW.Art.cache;
+    var isW = function (v) { return v === AW.World.T.WATER || v === AW.World.T.DEEP; };
     for (var ty = y0; ty < y1; ty++) {
       for (var tx = x0; tx < x1; tx++) {
         if (tx < 0 || ty < 0 || tx >= CFG.MW || ty >= CFG.MH) continue;
         var t = world.tiles[ty * CFG.MW + tx];
-        var img = null;
+        if (t === AW.World.T.GROUND || t === AW.World.T.MOSS || t === AW.World.T.DIRT || t === AW.World.T.DARK) continue;
         var px = Math.round(tx * T - cam.x), py = Math.round(ty * T - cam.y);
-        if (t === AW.World.T.WATER) img = A.water[Math.floor(world.waterPhase) % 4];
-        else if (t === AW.World.T.DEEP) img = A.waterDeep[Math.floor(world.waterPhase) % 4];
-        else if (t === AW.World.T.STONE) img = A.stone;
-        else if (t === AW.World.T.RUIN) img = A.ruin;
-        else if (t === AW.World.T.PATH) img = A.ground[2];
-        else if (t === AW.World.T.MOSS) img = A.ground[1];
-        else if (t === AW.World.T.DIRT) img = A.ground[3];
-        else if (t === AW.World.T.DARK) img = A.ground[0];
-        else img = A.ground[(tx * 7 + ty * 13) % 4];
-        if (img) g.drawImage(img, px, py);
         if (t === AW.World.T.WATER || t === AW.World.T.DEEP) {
+          var img = t === AW.World.T.WATER ? A.water[Math.floor(world.waterPhase) % 4] : A.waterDeep[Math.floor(world.waterPhase) % 4];
+          g.drawImage(img, px, py);
           var upT = ty > 0 ? world.tiles[(ty - 1) * CFG.MW + tx] : 0;
           var lfT = tx > 0 ? world.tiles[ty * CFG.MW + tx - 1] : 0;
           var rtT = tx < CFG.MW - 1 ? world.tiles[ty * CFG.MW + tx + 1] : 0;
-          var isW = function (v) { return v === AW.World.T.WATER || v === AW.World.T.DEEP; };
           if (!isW(upT)) {
-            g.fillStyle = 'rgba(4,8,11,0.85)'; g.fillRect(px, py, 16, 2);
-            g.fillStyle = 'rgba(63,122,111,0.28)'; g.fillRect(px, py + 2, 16, 1);
+            g.fillStyle = 'rgba(6,10,13,0.8)'; g.fillRect(px, py, 16, 2);
+            g.fillStyle = 'rgba(89,162,148,0.22)'; g.fillRect(px, py + 2, 16, 1);
           }
-          if (!isW(lfT)) { g.fillStyle = 'rgba(4,8,11,0.7)'; g.fillRect(px, py, 1, 16); }
-          if (!isW(rtT)) { g.fillStyle = 'rgba(4,8,11,0.7)'; g.fillRect(px + 15, py, 1, 16); }
+          if (!isW(lfT)) { g.fillStyle = 'rgba(6,10,13,0.65)'; g.fillRect(px, py, 1, 16); }
+          if (!isW(rtT)) { g.fillStyle = 'rgba(6,10,13,0.65)'; g.fillRect(px + 15, py, 1, 16); }
+        } else if (t === AW.World.T.STONE) {
+          g.drawImage(A.stone, px, py);
+        } else if (t === AW.World.T.RUIN) {
+          g.drawImage(A.ruin, px, py);
+        } else if (t === AW.World.T.PATH) {
+          g.drawImage(A.path, px, py);
         }
-        /* subtle tile-edge shadow for depth */
-        if ((tx + ty) % 3 === 0) {
-          g.fillStyle = 'rgba(0,0,0,0.10)';
-          g.fillRect(px, py + 15, 16, 1);
+        /* scattered ground detail: deterministic per tile, breaks repetition */
+        var h = AW.hash(tx, ty, 91);
+        if (h < 0.3) {
+          var dx = px + Math.floor(AW.hash(tx, ty, 17) * 14);
+          var dy = py + Math.floor(AW.hash(tx, ty, 23) * 13);
+          g.globalAlpha = 0.5;
+          g.fillStyle = h < 0.12 ? '#33452f' : '#18211b';
+          g.fillRect(dx, dy, 2, 1);
+          if (h < 0.1) g.fillRect(dx + 1, dy - 1, 1, 1);
+          g.globalAlpha = 1;
         }
       }
     }
@@ -3394,7 +3461,7 @@ AW.Game = {};
     }
 
     /* fog band above the ground, below the darkness */
-    g.globalAlpha = 0.5;
+    g.globalAlpha = 0.3;
     var fx = -(cam.x * 0.5 + t * 6) % 256;
     var fy = -(cam.y * 0.5) % 128;
     for (var fx2 = -1; fx2 < CFG.VW / 256 + 2; fx2++) {
@@ -3485,7 +3552,7 @@ AW.Game = {};
 
   function drawVignette(g) {
     var st = G.st;
-    var vig = 0.18 + (st ? (1 - st.needs.sanity / 100) * 0.4 : 0.12);
+    var vig = 0.10 + (st ? (1 - st.needs.sanity / 100) * 0.35 : 0.08);
     var gr = g.createRadialGradient(CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.25, CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.85);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
     gr.addColorStop(1, 'rgba(0,0,0,' + Math.min(0.92, vig).toFixed(2) + ')');

@@ -89,13 +89,13 @@ html, body {
 .overlay {
   position: fixed; inset: 0; z-index: 5; display: none;
   align-items: center; justify-content: center; flex-direction: column;
-  background: rgba(3,5,8,0.9); padding: 12px; overflow-y: auto;
+  background: rgba(4,7,11,0.74); padding: 12px; overflow-y: auto;
   pointer-events: auto;
 }
 .overlay.title { background: #04060a; }
 .overlay.event { background: #03050a; justify-content: flex-start; padding-top: 8px; }
 .box {
-  width: 100%; max-width: 460px; background: #080d12; border: 1px solid #1b2a33;
+  width: 100%; max-width: 460px; background: #0b131a; border: 1px solid #1b2a33;
   border-radius: 4px; padding: 16px; margin: auto;
 }
 .box.wide { max-width: 620px; }
@@ -129,7 +129,7 @@ html, body {
 .btn.choice { text-align: right; margin-bottom: 6px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .col { display: flex; flex-direction: column; gap: 8px; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.panel-head { position: sticky; top: -16px; background: #0b131a; padding: 4px 0 6px; z-index: 3; border-bottom: 1px solid #131f26; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .panel-head h2 { margin: 0; }
 .btn.close { width: auto; padding: 6px 12px; font-size: 12px; }
 
@@ -224,25 +224,25 @@ AW.PAL = {
   void:   '#03050700',
   k:      '#05070a',   // near black
   k2:     '#080c10',
-  c:      '#10151b',   // charcoal
-  c2:     '#161d25',
-  c3:     '#1e2831',
-  b:      '#152230',   // desaturated dark blue
-  b2:     '#1d3042',
-  b3:     '#27455c',
-  g:      '#0f1d16',   // deep forest green
-  g2:      '#16291d',
-  g3:      '#1f3b28',
-  t:      '#24423f',   // muted teal
-  t2:     '#2f5b55',
-  t3:     '#3f7a6f',
-  w:      '#2a2119',   // ancient brown
-  w2:     '#3d3124',
-  w3:     '#57452f',
-  d:      '#3f4548',   // dirty grey
-  d2:     '#565e61',
-  d3:     '#6f7779',
-  bone:   '#b8ab8e',
+  c:      '#171f28',   // charcoal
+  c2:     '#1e2832',
+  c3:     '#29363f',
+  b:      '#1b2d3f',   // desaturated dark blue
+  b2:     '#294a63',
+  b3:     '#3a6b8c',
+  g:      '#16291e',   // deep forest green
+  g2:      '#1e3728',
+  g3:      '#2b5138',
+  t:      '#2d544f',   // muted teal
+  t2:     '#3d7469',
+  t3:     '#59a294',
+  w:      '#3b2f23',   // ancient brown
+  w2:     '#51412f',
+  w3:     '#6d5639',
+  d:      '#4e565a',   // dirty grey
+  d2:     '#697276',
+  d3:     '#838b8d',
+  bone:   '#c6b99b',
   bone2:  '#d8cdb0',
   em:     '#2ef2a0',   // rare emerald
   em2:    '#8bffd4',
@@ -852,10 +852,10 @@ AW.Art = { cache: {}, ready: false };
   AW.Art.init = function () {
     var A = AW.Art.cache;
     A.ground = [
-      tileGround('#080d0b', '#0d1411', '#101a15', 1),
-      tileGround('#0a0e12', '#111720', '#16202a', 2),
-      tileGround('#0b0c0a', '#131411', '#1a1b15', 3),
-      tileGround('#0c0a09', '#151210', '#1d1813', 4)
+      tileGround('#1a231c', '#232e25', '#2d3b2f', 1),
+      tileGround('#18222c', '#222e3a', '#2c3b4a', 2),
+      tileGround('#1d1e15', '#282a1f', '#333528', 3),
+      tileGround('#1e1814', '#2a231c', '#372e24', 4)
     ];
     A.water = [];
     for (var p = 0; p < 4; p++) A.water.push(tileWater(p, false));
@@ -908,6 +908,19 @@ AW.Art = { cache: {}, ready: false };
       fg.beginPath(); fg.arc(cx, cy, r, 0, 7); fg.fill();
     }
     A.fog = fog;
+
+    /* soft canopy shadow patch (blitted with parallax instead of repeated trees) */
+    var can = newCanvas(320, 300), cg = AW.ctx(can);
+    var crng = AW.rng(907);
+    for (var ci = 0; ci < 7; ci++) {
+      var cx2 = 40 + crng() * 240, cy2 = 40 + crng() * 220, rr = 60 + crng() * 70;
+      var g2 = cg.createRadialGradient(cx2, cy2, 4, cx2, cy2, rr);
+      g2.addColorStop(0, 'rgba(2,5,8,0.55)');
+      g2.addColorStop(1, 'rgba(2,5,8,0)');
+      cg.fillStyle = g2;
+      cg.beginPath(); cg.arc(cx2, cy2, rr, 0, 7); cg.fill();
+    }
+    A.canopy = can;
 
     /* vignette for the world layer */
     AW.Art.ready = true;
@@ -1618,11 +1631,11 @@ AW.Days = {};
   /* how dark the world is, 0 (day) .. 1 (deep night) */
   D.darkness = function (st) {
     var h = D.hour(st);
-    if (h >= 7 && h < 17) return 0.12;
-    if (h >= 17 && h < 20) return 0.12 + ((h - 17) / 3) * 0.62;
-    if (h >= 20 || h < 4) return 0.74;
-    if (h >= 4 && h < 6) return 0.74 - ((h - 4) / 2) * 0.5;
-    return 0.24 + ((h - 6) / 1) * 0.0;
+    if (h >= 7 && h < 17) return 0.05;
+    if (h >= 17 && h < 20) return 0.05 + ((h - 17) / 3) * 0.45;
+    if (h >= 20 || h < 4) return 0.50;
+    if (h >= 4 && h < 6) return 0.50 - ((h - 4) / 2) * 0.38;
+    return 0.12;
   };
 
   D.sleep = function (st) {
@@ -2141,11 +2154,11 @@ AW.UI = {};
     }
     /* the figure */
     var cx = w * 0.5, cy = h - 8;
-    g.fillStyle = '#0b0f13';
+    g.fillStyle = '#151d24';
     g.beginPath();
     g.moveTo(cx - 10, cy); g.lineTo(cx - 7, cy - 34); g.lineTo(cx, cy - 40);
     g.lineTo(cx + 7, cy - 34); g.lineTo(cx + 10, cy); g.closePath(); g.fill();
-    g.fillStyle = '#05080b';
+    g.fillStyle = '#0a0e12';
     g.fillRect(cx - 14, cy - 42, 28, 3);       // hat brim
     g.fillRect(cx - 6, cy - 48, 12, 6);        // hat top
     g.fillStyle = P.em;
@@ -3230,6 +3243,18 @@ AW.Game = {};
         else if (t === AW.World.T.DARK) img = A.ground[0];
         else img = A.ground[(tx * 7 + ty * 13) % 4];
         if (img) g.drawImage(img, px, py);
+        if (t === AW.World.T.WATER || t === AW.World.T.DEEP) {
+          var upT = ty > 0 ? world.tiles[(ty - 1) * CFG.MW + tx] : 0;
+          var lfT = tx > 0 ? world.tiles[ty * CFG.MW + tx - 1] : 0;
+          var rtT = tx < CFG.MW - 1 ? world.tiles[ty * CFG.MW + tx + 1] : 0;
+          var isW = function (v) { return v === AW.World.T.WATER || v === AW.World.T.DEEP; };
+          if (!isW(upT)) {
+            g.fillStyle = 'rgba(4,8,11,0.85)'; g.fillRect(px, py, 16, 2);
+            g.fillStyle = 'rgba(63,122,111,0.28)'; g.fillRect(px, py + 2, 16, 1);
+          }
+          if (!isW(lfT)) { g.fillStyle = 'rgba(4,8,11,0.7)'; g.fillRect(px, py, 1, 16); }
+          if (!isW(rtT)) { g.fillStyle = 'rgba(4,8,11,0.7)'; g.fillRect(px + 15, py, 1, 16); }
+        }
         /* subtle tile-edge shadow for depth */
         if ((tx + ty) % 3 === 0) {
           g.fillStyle = 'rgba(0,0,0,0.10)';
@@ -3284,15 +3309,12 @@ AW.Game = {};
   function drawWorldLayer(g, cam) {
     var A = AW.Art.cache, world = G.world, t = world.t;
 
-    /* far canopy silhouettes (parallax 0.35) */
-    g.globalAlpha = 0.55;
-    var ox = -(cam.x * 0.35) % 120;
-    var oy = -(cam.y * 0.35) % 120;
-    for (var i = -1; i < CFG.VW / 120 + 2; i++) {
-      for (var j = -1; j < CFG.VH / 120 + 2; j++) {
-        var sx = i * 120 + ox, sy = j * 120 + oy;
-        var img = A.trees[(i * 3 + j * 5 + 9) % A.trees.length];
-        g.drawImage(img, sx, sy, img.width, img.height);
+    /* drifting canopy shadow: soft dark patches, no repeated sprites */
+    var ox = -(cam.x * 0.3) % 320, oy = -(cam.y * 0.3) % 300;
+    g.globalAlpha = 0.5;
+    for (var i = -1; i < CFG.VW / 320 + 2; i++) {
+      for (var j = -1; j < CFG.VH / 300 + 2; j++) {
+        g.drawImage(A.canopy, ox + i * 320, oy + j * 300);
       }
     }
     g.globalAlpha = 1;
@@ -3419,11 +3441,11 @@ AW.Game = {};
       lightCtx.beginPath(); lightCtx.arc(x, y, r, 0, 6.3); lightCtx.fill();
     }
     /* player light: small, always a little */
-    hole(st.player.x - cam.x, st.player.y - cam.y - 8, st.torchFuel > 0 ? 66 : 30, st.torchFuel > 0 ? 0.95 : 0.5);
+    hole(st.player.x - cam.x, st.player.y - cam.y - 8, st.torchFuel > 0 ? 92 : 62, st.torchFuel > 0 ? 1 : 0.92);
     /* campfire */
     if (st.campfireLit && G.world.campfire) {
       var cf = G.world.campfire;
-      hole(cf.x - cam.x, cf.y - cam.y, 78 + Math.sin(G.world.t * 5) * 3, 1);
+      hole(cf.x - cam.x, cf.y - cam.y, 96 + Math.sin(G.world.t * 5) * 3, 1);
     }
     lightCtx.globalCompositeOperation = 'source-over';
     g.drawImage(lightCv, 0, 0);
@@ -3463,7 +3485,7 @@ AW.Game = {};
 
   function drawVignette(g) {
     var st = G.st;
-    var vig = 0.35 + (st ? (1 - st.needs.sanity / 100) * 0.45 : 0.2);
+    var vig = 0.18 + (st ? (1 - st.needs.sanity / 100) * 0.4 : 0.12);
     var gr = g.createRadialGradient(CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.25, CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.85);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
     gr.addColorStop(1, 'rgba(0,0,0,' + Math.min(0.92, vig).toFixed(2) + ')');
